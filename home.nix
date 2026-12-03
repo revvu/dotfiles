@@ -294,7 +294,7 @@ in
   home.file.".claude/agents/orchestrator.md".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/agents/orchestrator.md";
   # demo-kit's skills (filming a demo video, and sharing a Treadmill note to
-  # Slack #demos only on Reevu's word) live in the demo-kit repo, which every
+  # Slack only on Reevu's word) live in the demo-kit repo, which every
   # machine checks out at the same workspace path; linked so any project's
   # session finds them.
   home.file.".claude/skills/demo-video".source =
