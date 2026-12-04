@@ -9,6 +9,10 @@
 - Follow YAGNI principles.
 - Put each full sentence on its own line in long markdown.
 - Never add an agent co-author line to a commit.
+- Every wait for another process or state to finish ends by itself: wait on the thing itself, and give the wait a time limit; when it runs out, stop and say what you were waiting for.
+  Prefer the tool's own wait (a background command's exit notice, or a Monitor) to a hand-written loop.
+  A loop that searches for a process by a pattern (`pgrep -f`) that its own command line contains is matched by any other copy of itself, or anything else that mentions the pattern, and may never end: wait on the process's id or its exit instead, or write the pattern so it cannot match the waiter (`[s]wift-build`).
+  A standing watch you were asked to keep, such as a feed watch, is not a wait.
 
 ## Libraries and evidence
 
