@@ -11,4 +11,10 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
       - run: nix flake check --no-build
       - run: nix build .#darwinConfigurations.mac.system
-      - run: nix shell nixpkgs#bats nixpkgs#jq nixpkgs#shellcheck -c sh -c 'shellcheck bin/doctor bin/audit bin/audit-page bin/lavish-review-gate bootstrap.sh rebuild.sh && bats tests'
+      - run: nix shell nixpkgs#bats nixpkgs#jq nixpkgs#shellcheck -c sh -c 'shellcheck bin/doctor bin/audit bin/audit-page bin/lavish-review-gate bin/check-comments bootstrap.sh rebuild.sh && bats tests'
+  comments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - run: nix shell --inputs-from . nixpkgs#uv nixpkgs#tokei nixpkgs#jq -c bin/check-comments

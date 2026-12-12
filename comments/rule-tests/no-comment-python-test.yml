@@ -1,0 +1,8 @@
+id: no-comment-python
+valid:
+  - "#!/usr/bin/env python3\nx = 1"
+  - "s = '# not a comment'"
+invalid:
+  - "# x\nx = 1"
+  - "x = 1  # trailing"
+  - "x = 1\n#!/not/line/one"

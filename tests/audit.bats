@@ -1,11 +1,4 @@
 #!/usr/bin/env bats
-# Freezes bin/audit and bin/audit-page: every live input is a fixture through
-# the AUDIT_* overrides the scripts document. The fixture set under
-# tests/fixtures/audit describes a machine with no-mistakes and claude-swap
-# behind releases older than four weeks (no-mistakes with breaking-change
-# notes), the codex cask and six npm globals behind, and a policy with one
-# path that resolves and one that does not; the vision skill pinned two upstream
-# commits behind main.
 
 setup() {
   BIN="$BATS_TEST_DIRNAME/../bin"
@@ -13,9 +6,8 @@ setup() {
   cp -R "$BATS_TEST_DIRNAME/fixtures/audit" "$FX"
   mkdir -p "$FX/home/inbox"
   export AUDIT_FIXTURES="$FX" AUDIT_POLICY="$FX/policy.md" AUDIT_HOME="$FX/home"
-  export AUDIT_NOW=1793534400 # 2026-11-01, so the Sep 26 and Sep 2 releases are more than four weeks old
+  export AUDIT_NOW=1793534400
 
-  # The inbox: a clone of a bare repo, so the push is real.
   git init -q --bare "$BATS_TEST_TMPDIR/bare"
   git clone -q "$BATS_TEST_TMPDIR/bare" "$BATS_TEST_TMPDIR/inbox" 2>/dev/null
   INBOX="$BATS_TEST_TMPDIR/inbox"
@@ -44,8 +36,6 @@ MD
   printf '.k{color:red}\n' >"$BATS_TEST_TMPDIR/skin.css"
   export AUDIT_INBOX="$INBOX" AUDIT_CLAUDE="$BATS_TEST_TMPDIR/claude" AUDIT_SKIN="$BATS_TEST_TMPDIR/skin.css"
 }
-
-# --- bin/audit ----------------------------------------------------------------
 
 @test "audit: every source answers, the JSON is complete, exit 0" {
   run "$BIN/audit"
@@ -127,7 +117,7 @@ MD
   run "$BIN/audit-page"
   [ "$status" -eq 0 ]
   page | grep -q 'npm-outdated:'
-  [ "$(page | grep -o '>no feed<' | wc -l | tr -d ' ')" -eq 16 ] # six npm rows, cursor-agent and paper, two cells each
+  [ "$(page | grep -o '>no feed<' | wc -l | tr -d ' ')" -eq 16 ]
   ! page | grep -q 'npm install -g'
 }
 
@@ -144,20 +134,18 @@ MD
   grep -q '2 with breaking or security notes' "$INBOX/README.md"
 }
 
-# --- bin/audit-page -----------------------------------------------------------
-
 page() { cat "$INBOX/drift/drift-2026-11-01.html"; }
 
 @test "audit-page: classifies every row and lists the update lines" {
   run "$BIN/audit-page"
   [ "$status" -eq 0 ]
   page | grep -q '<title>Drift audit 2026-11-01</title>'
-  page | grep -q '\.k{color:red}'                      # the skin is inlined
+  page | grep -q '\.k{color:red}'
   page | grep -q 'data-theme="plain"'
-  [ "$(page | grep -c '>overdue<')" -eq 2 ]            # no-mistakes, claude-swap
-  [ "$(page | grep -c 'badge-warning">behind<')" -eq 7 ]             # codex and six npm globals
-  [ "$(page | grep -c '>current<')" -eq 2 ]            # treehouse, claude-code@latest
-  [ "$(page | grep -o '>no feed<' | wc -l | tr -d ' ')" -eq 4 ] # cursor-agent and paper: latest cell and badge, two rows
+  [ "$(page | grep -c '>overdue<')" -eq 2 ]
+  [ "$(page | grep -c 'badge-warning">behind<')" -eq 7 ]
+  [ "$(page | grep -c '>current<')" -eq 2 ]
+  [ "$(page | grep -o '>no feed<' | wc -l | tr -d ' ')" -eq 4 ]
   [ "$(page | grep -c 'notes: breaking or security')" -eq 1 ]
   page | grep -q '<div class="n">9<span class="text-base muted"> / 13</span></div>'
   page | grep -q 'no-mistakes update'
@@ -178,7 +166,6 @@ page() { cat "$INBOX/drift/drift-2026-11-01.html"; }
   [ "$status" -eq 0 ]
   [ "$(grep -c '^| `drift/drift-' "$INBOX/README.md")" -eq 1 ]
   grep -q '^| `drift/drift-2026-11-01.html` | Weekly drift audit from .*: 9 of 13 tools behind (2 more than four weeks, 1 with breaking or security notes), doctor clean, dotfiles 9, firstmate 344, vision 2, commits behind upstream. | Run the update lines' "$INBOX/README.md"
-  # The new row sits right after the last table row, before the prose.
   awk '/^\| `other.html`/ { getline; print }' "$INBOX/README.md" | grep -q '^| `drift/drift-2026-11-01.html`'
   git -C "$BATS_TEST_TMPDIR/bare" log --format=%s -1 | grep -q '^drift: weekly audit 2026-11-01 from '
   git -C "$BATS_TEST_TMPDIR/bare" ls-tree --name-only HEAD drift/ | grep -q 'drift-2026-11-01.html'

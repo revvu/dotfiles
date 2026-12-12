@@ -1,0 +1,5 @@
+id: no-comment-html
+valid:
+  - "<p>&lt;!-- escaped --&gt;</p>"
+invalid:
+  - "<!-- x -->\n<p>hi</p>"

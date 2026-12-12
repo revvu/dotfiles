@@ -1,0 +1,6 @@
+id: no-comment-yaml
+language: yaml
+severity: error
+message: Comments and docstrings are banned. Put the reason in a name, a type, a test or the pull request description.
+rule:
+  kind: comment

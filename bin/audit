@@ -1,43 +1,44 @@
 #!/usr/bin/env bash
-# Gathers the facts the weekly drift audit judges into one JSON document.
-#
-# Why this exists: nothing on a Mac reports, in one place, how far the tools an
-# agent session depends on have drifted: hand-installed CLIs behind their
-# releases, npm globals behind npm, the two forks and the pinned flake inputs
-# behind their upstreams, and policy paths that no longer resolve. This script collects exactly that and
-# nothing else: it is read-only, never installs, removes or updates anything,
-# and writes only to stdout. bin/audit-page turns the JSON into a page.
-#
-# Sections of the output (source fixtures live in tests/fixtures/audit):
-#   doctor    bin/doctor's output and exit status
-#   versions  installed against latest for no-mistakes and treehouse (GitHub
-#             releases, with the latest release's notes), claude-swap (PyPI),
-#             the claude-code@latest and codex casks (brew), every npm global
-#             (npm), and cursor-agent and Paper (installed only: neither has
-#             a release feed; Paper updates itself on relaunch)
-#   forks     commits the dotfiles and firstmate forks lack from upstream, and
-#             the date they last shared a commit; and for a pinned flake input
-#             (vision), its pin from flake.lock and the upstream commits since
-#   policy    every ~/ path and https link in the global agent policy, and
-#             whether it resolves
-#   errors    the sources that did not answer, one line each
-#
-# Every live input can be replaced by a file for tests:
-#   AUDIT_FIXTURES  a directory; each source below is read from the file of that
-#                   name in it instead of running its command, and
-#                   optional <source>.status holds the source's exit code
-#   AUDIT_NOW       epoch seconds to stamp the document with
-#   AUDIT_POLICY    the policy file to check (default home/global-agents.md)
-#   AUDIT_HOME      what ~ expands to in policy paths (default $HOME)
-#   AUDIT_LOCK      the flake.lock to read pins from (default ../flake.lock);
-#                   with AUDIT_FIXTURES set, the fixture named flake.lock
-#
-# Exit 0 when every source answered, 1 when some did not (the JSON is still
-# complete, with nulls and an errors list), 2 when the output cannot be built.
 set -euo pipefail
 
 if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
-  awk 'NR == 1 { next } !/^#/ { exit } { sub(/^# ?/, ""); print }' "$0"
+  cat <<'EOF'
+Gathers the facts the weekly drift audit judges into one JSON document.
+
+Why this exists: nothing on a Mac reports, in one place, how far the tools an
+agent session depends on have drifted: hand-installed CLIs behind their
+releases, npm globals behind npm, the two forks and the pinned flake inputs
+behind their upstreams, and policy paths that no longer resolve. This script collects exactly that and
+nothing else: it is read-only, never installs, removes or updates anything,
+and writes only to stdout. bin/audit-page turns the JSON into a page.
+
+Sections of the output (source fixtures live in tests/fixtures/audit):
+  doctor    bin/doctor's output and exit status
+  versions  installed against latest for no-mistakes and treehouse (GitHub
+            releases, with the latest release's notes), claude-swap (PyPI),
+            the claude-code@latest and codex casks (brew), every npm global
+            (npm), and cursor-agent and Paper (installed only: neither has
+            a release feed; Paper updates itself on relaunch)
+  forks     commits the dotfiles and firstmate forks lack from upstream, and
+            the date they last shared a commit; and for a pinned flake input
+            (vision), its pin from flake.lock and the upstream commits since
+  policy    every ~/ path and https link in the global agent policy, and
+            whether it resolves
+  errors    the sources that did not answer, one line each
+
+Every live input can be replaced by a file for tests:
+  AUDIT_FIXTURES  a directory; each source below is read from the file of that
+                  name in it instead of running its command, and
+                  optional <source>.status holds the source's exit code
+  AUDIT_NOW       epoch seconds to stamp the document with
+  AUDIT_POLICY    the policy file to check (default home/global-agents.md)
+  AUDIT_HOME      what ~ expands to in policy paths (default $HOME)
+  AUDIT_LOCK      the flake.lock to read pins from (default ../flake.lock);
+                  with AUDIT_FIXTURES set, the fixture named flake.lock
+
+Exit 0 when every source answered, 1 when some did not (the JSON is still
+complete, with nulls and an errors list), 2 when the output cannot be built.
+EOF
   exit 0
 fi
 
@@ -52,9 +53,6 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 : >"$tmp/versions"; : >"$tmp/forks"; : >"$tmp/policy"; : >"$tmp/errors"
 
-# Every source is "source <name> <command...>": the command's stdout, or the
-# fixture file of that name. Preserves the command's output and exit status
-# (or the fixture's optional .status), so callers can record failures.
 source_() {
   local name="$1"; shift
   if [ -n "$fx" ]; then
@@ -71,10 +69,8 @@ npm_outdated() {
   [ "$status" -le 1 ]
 }
 first_version() { grep -oE 'v?[0-9]+(\.[0-9]+)+' | head -n1; }
-release_date() { sed -E 's/\.[0-9]+Z$/Z/'; } # PyPI stamps fractional seconds; jq's fromdateiso8601 does not take them
+release_date() { sed -E 's/\.[0-9]+Z$/Z/'; }
 
-# $1 = name, $2 = kind, $3 = installed, $4 = latest, $5 = released, $6 = notes,
-# $7 = notes url, $8 = update command. Empty strings become null.
 version() {
   jq -nc --arg name "$1" --arg kind "$2" --arg installed "$3" --arg latest "$4" \
     --arg released "$5" --arg notes "$6" --arg notes_url "$7" --arg update "$8" \
@@ -83,7 +79,6 @@ version() {
     >>"$tmp/versions"
 }
 
-# $1 = name, $2 = source name, $3 = owner/repo, $4 = version command, $5 = update command
 github_release() {
   local installed="" latest="" released="" notes="" url="" json
   installed="$(source_ "$2-version" "$4" --version | first_version)" || gap "$2-version: $4 --version gave nothing"
@@ -98,7 +93,6 @@ github_release() {
   version "$1" github "$installed" "$latest" "$released" "$notes" "$url" "$5"
 }
 
-# $1 = name, $2 = owner/repo of the upstream, $3 = fork owner
 fork() {
   local json
   if json="$(source_ "compare-$1" gh api "repos/$2/compare/$3:main...${2%%/*}:main")" && [ -n "$json" ]; then
@@ -112,14 +106,12 @@ fork() {
   fi
 }
 
-# --- doctor -----------------------------------------------------------------
 doctor_status=0
 set +e
 doctor_out="$(source_ doctor "$here/doctor")"; doctor_status=$?
 set -e
 [ "$doctor_status" -eq 2 ] && gap "doctor: exit 2, an input it needs is missing"
 
-# --- versions ---------------------------------------------------------------
 github_release no-mistakes nm kunchenguid/no-mistakes no-mistakes "no-mistakes update"
 github_release treehouse th kunchenguid/treehouse treehouse "treehouse update"
 
@@ -140,7 +132,6 @@ fi
 version claude-swap pypi "$cswap_installed" "$cswap_latest" "$cswap_released" "" "https://pypi.org/project/claude-swap/" "cswap upgrade"
 
 if casks="$(source_ casks brew info --cask --json=v2 claude-code@latest codex)" && [ -n "$casks" ]; then
-  # Joined by the unit separator: an empty field between tabs would be swallowed by read.
   while IFS=$'\x1f' read -r token installed latest; do
     version "$token" cask "$installed" "$latest" "" "" "" "brew upgrade --cask $token"
   done < <(jq -r '.casks[] | [.token, (.installed // ""), (.version // "")] | join("\u001f")' <<<"$casks")
@@ -162,8 +153,6 @@ else
   gap "npm-ls: npm ls -g gave nothing"
 fi
 
-# $1 = flake input, $2 = owner/repo of the upstream. The pin is flake.lock's
-# locked.rev, written nowhere else; behind is upstream main's commits since it.
 pinned() {
   local rev json
   rev="$(source_ flake.lock cat "$lock" | jq -r --arg i "$1" '.nodes[$i].locked.rev // empty' 2>/dev/null)" || rev=""
@@ -181,12 +170,10 @@ pinned() {
     '{name: $name, pin: (if $pin == "" then null else $pin end), upstream: $upstream, behind: null, ahead: null, merge_base: null}' >>"$tmp/forks"
 }
 
-# --- forks ------------------------------------------------------------------
 fork dotfiles kunchenguid/dotfiles revvu
 fork firstmate kunchenguid/firstmate revvu
 pinned vision kunchenguid/vision
 
-# --- policy references ------------------------------------------------------
 if [ -r "$policy" ]; then
   policy="$(cd "$(dirname "$policy")" && pwd)/$(basename "$policy")"
   # shellcheck disable=SC2016  # the pattern is a regex, not an expansion
@@ -200,12 +187,11 @@ if [ -r "$policy" ]; then
       curl -fsSIL --max-time 20 -o /dev/null "$ref" && ok=true
     fi
     jq -nc --arg ref "$ref" --arg kind "$kind" --argjson ok "$ok" '{ref: $ref, kind: $kind, ok: $ok}' >>"$tmp/policy"
-  done || true # grep exits 1 when the policy has no references at all
+  done || true
 else
   gap "policy: cannot read $policy"
 fi
 
-# --- assemble ---------------------------------------------------------------
 jq -n \
   --arg host "$(/usr/sbin/scutil --get LocalHostName 2>/dev/null || hostname -s)" \
   --arg generated_at "$(date -r "$now" +%Y-%m-%dT%H:%M:%S%z)" \

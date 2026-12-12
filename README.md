@@ -156,7 +156,8 @@ Tests: `bats tests`, on the fixtures under `tests/fixtures/audit`.
 - `bin/doctor` - reports unowned items; `tests/doctor.bats` freezes its behaviour.
 - `bin/audit`, `bin/audit-page` - the weekly drift audit: facts as JSON, then the page pushed into the inbox; `tests/audit.bats` freezes both.
 - `bin/lavish-review-gate` - the Lavish publish check, a Claude Code hook; `tests/lavish-review-gate.bats` freezes it.
-- `.github/workflows/build.yml` - every PR and push to main runs the flake check, the full system build, shellcheck and the bats tests on a macOS runner.
+- `bin/check-comments` - fails on any comment or docstring (tool directives excepted), with the ast-grep rules, the Markdown check (markdown-it-py) and their tests in `comments/`.
+- `.github/workflows/build.yml` - every PR and push to main runs the flake check, the full system build, shellcheck and the bats tests on a macOS runner, and `bin/check-comments` on a Linux runner.
 
 ## License
 

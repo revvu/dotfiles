@@ -1,0 +1,12 @@
+id: no-comment-bash
+valid:
+  - "#!/usr/bin/env bash\necho hi"
+  - "echo '# not a comment'"
+  - "# shellcheck disable=SC2016\necho '$x'"
+  - "# shellcheck disable=SC2016  # the reason stays with its directive\necho '$x'"
+  - "#!/usr/bin/env bats\n@test \"t\" {\n  run true\n}"
+invalid:
+  - "# x\necho hi"
+  - "echo hi # trailing"
+  - "echo hi\n#!/not/line/one"
+  - "# a shellcheck mention in prose\necho hi"

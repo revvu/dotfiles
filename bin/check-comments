@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+ast_grep() { uvx --from ast-grep-cli==0.51.3 ast-grep "$@"; }
+markdown_python() { uvx --with markdown-it-py==4.0.0 python -B "$@"; }
+config=comments/sgconfig.yml
+status=0
+
+ast_grep test -c "$config" --skip-snapshot-tests
+(cd comments && markdown_python test_markdown_comments.py)
+
+unparsed=()
+while IFS= read -r -d '' file; do
+  name=${file##*/}
+  [[ $name == *.* ]] && continue
+  IFS= read -r first <"$file" || true
+  [[ $first == '#!'* ]] || continue
+  case "$first" in
+    *bash* | *bats* | */sh | *' sh') lang=bash ;;
+    *python*) lang=python ;;
+    *) echo "$file: no comment rule for the interpreter in '$first'"; status=1; continue ;;
+  esac
+  parsed=$(ast_grep scan -c "$config" --inline-rules "$(printf 'id: parsed\nlanguage: %s\nrule: {kind: program}' "$lang")" --json=stream "$file" </dev/null)
+  [ -n "$parsed" ] || unparsed+=("$file")
+done < <(git ls-files -z)
+if [ ${#unparsed[@]} -gt 0 ]; then
+  for file in "${unparsed[@]}"; do echo "$file: add its name to languageGlobs in $config"; done
+  status=1
+fi
+
+git ls-files -z | xargs -0 uvx --from ast-grep-cli==0.51.3 ast-grep scan -c "$config" || status=1
+
+markdown=()
+while IFS= read -r -d '' file; do markdown+=("$file"); done < <(git ls-files -z -- '*.md')
+if [ ${#markdown[@]} -gt 0 ]; then
+  markdown_python comments/markdown_comments.py "${markdown[@]}" || status=1
+fi
+
+toml=()
+while IFS= read -r -d '' file; do toml+=("$file"); done < <(git ls-files -z -- '*.toml')
+if [ ${#toml[@]} -gt 0 ]; then
+  commented=$(tokei --output json "${toml[@]}" | jq -r '.TOML.reports[]? | select(.stats.comments > 0) | .name')
+  if [ -n "$commented" ]; then
+    while IFS= read -r file; do echo "$file: TOML comment"; done <<<"$commented"
+    status=1
+  fi
+fi
+
+exit "$status"

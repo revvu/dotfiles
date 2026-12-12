@@ -1,0 +1,5 @@
+id: no-comment-css
+valid:
+  - "a::before { content: '/* not a comment */'; }"
+invalid:
+  - "/* x */\na { color: red; }"

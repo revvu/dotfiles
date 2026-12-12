@@ -1,0 +1,7 @@
+id: no-comment-bash
+language: bash
+severity: error
+message: Comments and docstrings are banned. Put the reason in a name, a type, a test or the pull request description.
+rule:
+  kind: comment
+  not: { any: [{ all: [{ regex: '^#!' }, { nthChild: 1 }] }, { regex: '^#\s*shellcheck\s' }] }
