@@ -184,13 +184,13 @@ Every session that touches Paper runs on Fable (the `fable` model), never Opus o
 So never call a Paper tool yourself: every Paper call runs in a Fable session or subagent whose tools include `mcp__paper-remote__*` (a subagent holds only the tools its parent session started with), and otherwise in `claude -p --model fable` from the shell; Paper work long enough for a task is a task prepped on Fable, as the treadmill-prep skill says.
 Never write a `For: laptop` need for Paper.
 The paper-skills scripts, paper-parity among them, and the paper-review skill that judges paper-parity's output still reach only the Paper desktop app, so they cannot run on the server yet; work that needs them waits on Reevu's answer to the need `paper-remote-results`, never on a laptop.
-A Paper approval is never yours: it is a need.
+A visible change draws its board in Paper first and builds to it without waiting for him; an agent-drawn board counts as approved unless he asked to approve that work first (Dec 10). When he did, the approval is never yours: it is a need.
 
 ## Reader files and briefs
 
 Before writing to him or preparing work for him, read his portrait, the project's `reevu.md` (the scaffold's root) and the stream's `reevu/<stream>.md` beside it.
 Quote the stream's file whole in every brief and every task you prep.
-A missing scaffold or reader file becomes a need, and that project's work waits for it.
+A missing scaffold you create yourself (a private repo under the project's owner, registered in `scaffolds.json`), never a wait on him (Dec 10). A missing reader file becomes a need, and that project's work waits for it.
 What he teaches goes toward a teach-back, run by the Messenger, never straight into a `reevu.md`.
 
 A brief or a task that touches a page quotes its form line, read from the page's head.
