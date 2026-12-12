@@ -3,10 +3,12 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 ast_grep() { uvx --from ast-grep-cli==0.51.3 ast-grep "$@"; }
+markdown_python() { uvx --with markdown-it-py==4.0.0 python "$@"; }
 config=comments/sgconfig.yml
 status=0
 
 ast_grep test -c "$config" --skip-snapshot-tests
+(cd comments && markdown_python test_markdown_comments.py)
 
 unparsed=()
 while IFS= read -r -d '' file; do
@@ -28,6 +30,12 @@ if [ ${#unparsed[@]} -gt 0 ]; then
 fi
 
 git ls-files -z | xargs -0 uvx --from ast-grep-cli==0.51.3 ast-grep scan -c "$config" || status=1
+
+markdown=()
+while IFS= read -r -d '' file; do markdown+=("$file"); done < <(git ls-files -z -- '*.md')
+if [ ${#markdown[@]} -gt 0 ]; then
+  markdown_python comments/markdown_comments.py "${markdown[@]}" || status=1
+fi
 
 toml=()
 while IFS= read -r -d '' file; do toml+=("$file"); done < <(git ls-files -z -- '*.toml')

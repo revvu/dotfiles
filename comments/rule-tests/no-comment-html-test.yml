@@ -1,7 +1,5 @@
 id: no-comment-html
 valid:
   - "<p>&lt;!-- escaped --&gt;</p>"
-  - "# A Markdown heading\n\nProse with a <b>tag</b>."
 invalid:
   - "<!-- x -->\n<p>hi</p>"
-  - "# A Markdown heading\n\n<!-- x -->\n\nProse."
