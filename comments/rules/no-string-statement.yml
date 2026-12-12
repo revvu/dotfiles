@@ -2,7 +2,6 @@ id: no-string-statement
 language: python
 severity: error
 message: Comments and docstrings are banned. Put the reason in a name, a type, a test or the pull request description.
-ignores: ["tests/fixtures/**"]
 rule:
   kind: expression_statement
   has: { any: [{ kind: string }, { kind: concatenated_string }], stopBy: neighbor }

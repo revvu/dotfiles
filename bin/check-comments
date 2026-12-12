@@ -10,7 +10,6 @@ ast_grep test -c "$config" --skip-snapshot-tests
 
 unparsed=()
 while IFS= read -r -d '' file; do
-  case "$file" in tests/fixtures/*) continue ;; esac
   name=${file##*/}
   [[ $name == *.* ]] && continue
   IFS= read -r first <"$file" || true
