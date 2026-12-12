@@ -1,0 +1,9 @@
+id: no-string-statement
+valid:
+  - "x = 'not a statement'"
+  - "f('argument')"
+invalid:
+  - "def f():\n    \"\"\"Docstring.\"\"\"\n    return 1"
+  - "\"\"\"Module docstring.\"\"\"\nx = 1"
+  - "'a' 'b'"
+  - "class C:\n    'single-quoted docstring'"

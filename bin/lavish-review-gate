@@ -1,51 +1,8 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook (matcher Bash): refuses to publish a Lavish page
-# that has no Reader review, and names the lavish-page skill in the refusal.
-#
-# Why this exists: the lavish-page skill and the policy line are prompts, and
-# a step in text can be skipped. This holds one invariant where pages leave:
-# no page reaches the reader without its review. No library covers a
-# check on our own page format; tests/lavish-review-gate.bats freezes it.
-#
-# Pages leave three ways from a Bash call:
-#   lavish-axi <page.html>, lavish-axi share <page.html>
-#   treadmill note <project> <page.html>, which publishes a Treadmill note
-#   git commit in the inbox or the treadmill-tasks clone (where prepped tasks
-#   are committed): only the pages the commit adds (new files), that is the
-#   staged new pages, plus untracked pages the command names or adds all at
-#   once (add -A/--all/.). A commit that modifies or moves an existing page
-#   passes: both repos hold pages written before the review existed, and an
-#   appended log line or an outcome is not a new page. lavish-axi and
-#   treadmill note check every page they publish.
-# Every other command passes at once, so a session that writes no page pays
-# nothing and sees nothing.
-#
-# A page has its review when it carries the review mark in its head,
-#   <meta name="lavish-review" content="<date> · N items, M claims">
-# (name first, double quotes; the shape the skill's step 5d gives), with the
-# log itself off the page in <page>.review.md and the commit or PR that lands
-# it; or the older on-page log's summary line, accepted on purpose since older
-# pages carry it,
-#   <summary>Reader review · N items, M claims · <date></summary>
-# The pattern is a twin of LOG_RE in revvu/treadmill's treadmill/review_log.py;
-# tests/fixtures/review-log holds the pages both answer alike. Keep them in step.
-#
-# A vision board passes too: the vision skill's review board, a tool Reevu
-# answers on rather than a page to review. The skill fills only marked slots of
-# its template, so every board keeps the template's opening comment line,
-#   /vision review board TEMPLATE (ships as skills/vision/assets/review-template.html)
-#
-# Input: the hook JSON on stdin (tool_input.command, cwd).
-# Output: a deny decision on stdout, or nothing (allow). Any error allows:
-# the hook never breaks a Bash call it cannot read.
-#
-#   LAVISH_REVIEW_INBOX   the inbox checkout (default ~/github/inbox)
-#   LAVISH_REVIEW_TASKS   the treadmill-tasks clone (default ~/github/treadmill-tasks)
 
 set -u
 
 input=$(cat)
-# Fast path: most Bash calls mention neither.
 case "$input" in
   *lavish-axi* | *commit* | *treadmill*) ;;
   *) exit 0 ;;
@@ -59,7 +16,7 @@ cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null) || exit 0
 inbox=${LAVISH_REVIEW_INBOX:-$HOME/github/inbox}
 tasks=${LAVISH_REVIEW_TASKS:-$HOME/github/treadmill-tasks}
 
-expand() { # a path token -> absolute path, relative to $2
+expand() {
   local p=${1/#\~/$HOME}
   p=${p#\"}; p=${p%\"}; p=${p#\'}; p=${p%\'}
   case "$p" in /*) printf '%s' "$p" ;; *) printf '%s/%s' "$2" "$p" ;; esac
@@ -73,7 +30,6 @@ is_board() {
   grep -qF '/vision review board TEMPLATE (ships as skills/vision/assets/review-template.html)' "$1"
 }
 
-# Directories the command may run in: the cwd, then every cd and git -C target.
 dirs=("$cwd")
 read -r -a words <<<"$(printf '%s' "$cmd" | tr ';&|()' '     ')"
 for ((i = 0; i < ${#words[@]}; i++)); do
@@ -84,7 +40,7 @@ for ((i = 0; i < ${#words[@]}; i++)); do
   fi
 done
 
-resolve() { # a path token -> the first existing file among the dirs
+resolve() {
   local d f
   for d in "${dirs[@]}"; do
     f=$(expand "$1" "$d")
@@ -95,8 +51,6 @@ resolve() { # a path token -> the first existing file among the dirs
 
 pages=()
 
-# lavish-axi <page> and lavish-axi share <page>; its other subcommands
-# (poll, reply, end, export, stop, playbook, design) continue or leave a session.
 for ((i = 0; i < ${#words[@]}; i++)); do
   [ "${words[i]##*/}" = lavish-axi ] || continue
   j=$((i + 1))
@@ -106,7 +60,6 @@ for ((i = 0; i < ${#words[@]}; i++)); do
   esac
 done
 
-# treadmill note <project> <page>: the first page after note.
 for ((i = 0; i < ${#words[@]}; i++)); do
   [ "${words[i]##*/}" = treadmill ] && [ "${words[i + 1]:-}" = note ] || continue
   for ((j = i + 2; j < ${#words[@]}; j++)); do
@@ -116,7 +69,6 @@ for ((i = 0; i < ${#words[@]}; i++)); do
   done
 done
 
-# git commit in the inbox or the treadmill-tasks clone.
 gated=" "
 for r in "$inbox" "$tasks"; do
   [ -d "$r" ] && gated="$gated$(cd "$r" && pwd -P) "
@@ -128,11 +80,9 @@ if printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_-])git([[:space:]]+-[cC][[:spac
     top=$(cd "$top" && pwd -P)
     case "$gated" in *" $top "*) ;; *) continue ;; esac
     changed=()
-    # Staged new pages.
     while IFS= read -r f; do [ -n "$f" ] && changed+=("$top/$f"); done < <(
       git -C "$top" diff --cached --name-only --diff-filter=A -- '*.html' '*.htm'
     )
-    # Untracked pages, which this command adds if it adds all or names them.
     add_all=
     printf '%s' "$cmd" | grep -Eq 'git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+add[[:space:]]+(.*[[:space:]])?(-A|--all|\.)([[:space:]]|$)' && add_all=1
     named=" "

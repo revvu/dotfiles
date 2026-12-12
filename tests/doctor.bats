@@ -1,6 +1,4 @@
 #!/usr/bin/env bats
-# Freezes bin/doctor: every live input is replaced by a fixture through the
-# DOCTOR_* overrides the script documents.
 
 setup() {
   DOCTOR="$BATS_TEST_DIRNAME/../bin/doctor"
@@ -33,7 +31,6 @@ EOF
   export DOCTOR_BREW_LEAVES="$FX/leaves" DOCTOR_BREW_CASKS="$FX/casks" DOCTOR_BREW_TAPS="$FX/taps"
   export DOCTOR_UV_TOOLS="$FX/uv" DOCTOR_NPM_BIN="$FX/npm-bin" DOCTOR_LOCAL_BIN="$FX/local-bin"
   export DOCTOR_REPO="$FX/repo"
-  # the server's switches, as the server reports them when all is well
   printf 'FileVault is Off.\n' >"$FX/fdesetup"
   printf 'reevuadakroy\n' >"$FX/autologin"
   printf 'System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n sleep                0\n' >"$FX/pmset"
@@ -61,13 +58,11 @@ EOF
 }
 
 @test "exempt casks and taps are not reported" {
-  # wezterm and my-monkeys/tap are live but only exempt, never in the Brewfile
   run "$DOCTOR"
   [ "$status" -eq 0 ]
 }
 
 @test "tap-qualified names match their short form" {
-  # the Brewfile says supabase/tap/supabase; brew leaves may print either form
   printf 'doppler\nsupabase\n' >"$FX/leaves"
   run "$DOCTOR"
   [ "$status" -eq 0 ]

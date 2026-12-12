@@ -1,0 +1,6 @@
+ruleDirs: [rules]
+testConfigs:
+  - testDir: rule-tests
+languageGlobs:
+  bash: ["*.bats", "audit", "audit-page", "doctor", "lavish-review-gate", "check-comments"]
+  html: ["*.md"]

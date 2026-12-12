@@ -1,20 +1,6 @@
-/* Lavish skin: plain, for personal work.
-   theme-name: plain
-   Linked by home.nix to ~/github/.lavish-shared/lavish-skin.css, so every page
-   under ~/github that is outside the Gallopify playground finds it as its
-   nearest skin; the global policy's "Lavish skins" section says which pages wear it.
-   Usage: set <html lang="en" data-theme="plain"> and inline this entire file
-   into the page's <style> block, on the same runtime as the Gallopify skin
-   (DaisyUI 5 CSS from the CDN plus the Tailwind v4 browser build).
-   Light is DaisyUI's built-in light theme, which the CDN build puts on :root, so
-   this file adds no light colours. The CDN build has no automatic dark mode (its
-   dark theme answers only data-theme="dark"), so the dark block below repeats
-   the colours of DaisyUI 5.5's built-in dark theme under prefers-color-scheme.
-   Restyle it here later; no page needs to change. */
-
 [data-theme="plain"] {
   color-scheme: light;
-  background-color: var(--color-base-100); /* the root paints the canvas too, so overscroll never flashes */
+  background-color: var(--color-base-100);
 }
 
 @media (prefers-color-scheme: dark) {

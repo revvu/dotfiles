@@ -18,7 +18,7 @@
 
 - Prefer mature products and components over custom solutions.
   Before writing custom code, survey the established options, including engines from other ecosystems with official ports, and weigh licensing and maintenance cost.
-  Custom code that survives that check is small, justified in writing (what it is for, and why no library covers it), and frozen by a test that proves it.
+  Custom code that survives that check is small, justified in the pull request description that lands it (what it is for, and why no library covers it), never in a comment or docstring, and frozen by a test that proves it.
 
 ## How work is organised
 

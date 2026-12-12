@@ -1,0 +1,6 @@
+id: no-comment-lua
+valid:
+  - "local s = '-- not a comment'"
+invalid:
+  - "-- x\nlocal x = 1"
+  - "local x = 1 --[[ block ]]"

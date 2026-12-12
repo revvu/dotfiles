@@ -1,0 +1,7 @@
+id: no-comment-nix
+valid:
+  - "{ x = \"# not a comment\"; }"
+  - "{ s = ''\n  # shell inside a Nix string stays\n  echo hi\n''; }"
+invalid:
+  - "# x\n{ x = 1; }"
+  - "{ x = 1; /* x */ }"

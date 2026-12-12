@@ -1,0 +1,7 @@
+id: no-comment-yaml
+valid:
+  - "url: 'http://x#frag'"
+  - "run: echo '# not a comment'"
+invalid:
+  - "# x\non: push"
+  - "on: push  # trailing"

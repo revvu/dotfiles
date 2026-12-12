@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Claude Code status line: shows the active model, its version/id, and
-current context-window usage as a percentage.
-
-Context data comes from the `context_window` block Claude Code passes on
-stdin, which carries the model's real window size and current usage.
-"""
 import json
 import sys
 
@@ -18,7 +12,6 @@ def human(n):
 
 
 def context_stats(data):
-    """Return (used_tokens, window_size); window_size is None if absent."""
     cw = data.get("context_window") or {}
     window = cw.get("context_window_size")
     used = cw.get("total_input_tokens")

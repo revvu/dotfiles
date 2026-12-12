@@ -1,10 +1,4 @@
 #!/usr/bin/env bats
-# Freezes bin/lavish-review-gate, the PreToolUse hook that refuses to publish
-# a Lavish page without its Reader review log. Each test feeds the hook the
-# JSON Claude Code sends and asserts on the decision: a deny naming the
-# lavish-page skill, or no output (allow). The inbox and the treadmill-tasks
-# clone are throwaway git repos through LAVISH_REVIEW_INBOX and
-# LAVISH_REVIEW_TASKS.
 
 setup() {
   GATE="$BATS_TEST_DIRNAME/../bin/lavish-review-gate"
@@ -40,7 +34,6 @@ HTML
 HTML
 }
 
-# The hook's stdin for a Bash call: the command, run from a cwd.
 call() {
   jq -n --arg c "$1" --arg d "${2:-$INBOX}" \
     '{hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: {command: $c}, cwd: $d}' |
@@ -74,7 +67,6 @@ denied() {
 
 @test "lavish-axi: a vision board passes without the log; a markless page without its line is still refused" {
   mkdir -p "$INBOX/.vision"
-  # The opening of upstream's skills/vision/assets/review-template.html, which every board keeps.
   printf '<!doctype html>\n<!--\n  /vision review board TEMPLATE (ships as skills/vision/assets/review-template.html).\n\n  Agent instructions:\n-->\n<html><body><h1>Board</h1></body></html>\n' >"$INBOX/.vision/board.html"
   run call "npx -y lavish-axi .vision/board.html"
   [ "$status" -eq 0 ]
@@ -201,8 +193,6 @@ denied() {
   [ -z "$output" ]
 }
 
-# The three pages every copy of the check answers alike, shared with
-# revvu/treadmill's tests/fixtures/review-log (treadmill/review_log.py).
 @test "a new inbox page with only the review mark passes" {
   cp "$BATS_TEST_DIRNAME/fixtures/review-log/mark-only.html" "$INBOX/topic/"
   run call "git add topic/mark-only.html && git commit -m page"
