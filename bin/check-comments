@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 ast_grep() { uvx --from ast-grep-cli==0.51.3 ast-grep "$@"; }
-markdown_python() { uvx --with markdown-it-py==4.0.0 python "$@"; }
+markdown_python() { uvx --with markdown-it-py==4.0.0 python -B "$@"; }
 config=comments/sgconfig.yml
 status=0
 
