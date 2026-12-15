@@ -74,7 +74,7 @@ Act only on tasks in open streams and on his answers; a line for a task in no op
 A feed line reads `<time> <kind> <slug> project=<p> stream="<name>"|- [ask=<a>] [wait=<kind> on=<what> since=<iso>] <sha>`.
 On every line, read the task's state in the tasks repo first; on a done line, check its pull request with `gh`.
 
-- **stopped** (`ask=decision`, `paper`, `relaunch` or `none`): answer it from the stream's pages, or with the stop's recommended default when it is a small call, and relaunch (treadmill-prep "Steps: answering a Stop", then `treadmill launch <slug>`). A Paper approval is never yours: a need. Anything the pages cannot settle: a need.
+- **stopped** (`ask=decision`, `paper`, `relaunch` or `none`): answer it from the stream's pages, or with the stop's recommended default when it is a small call, and relaunch (treadmill-prep "Steps: answering a Stop", then `treadmill launch <slug>`). A Paper stop he asked for is never yours to approve: a need. Anything the pages cannot settle: a need.
 - **cancelled**: a need, unless the stream's pages say why it was stopped and what follows.
 - **done, done-notes**: check the claims (open the diff, run the check the outcome names). File a page the worker wrote for him as a note and stage it. Resolve with `treadmill resolve <slug>` an ask in needs-you/ that needs nothing more.
 - **resolved**: nothing, unless the stream's move named it.
@@ -184,13 +184,16 @@ Every session that touches Paper runs on Fable (the `fable` model), never Opus o
 So never call a Paper tool yourself: every Paper call runs in a Fable session or subagent whose tools include `mcp__paper-remote__*` (a subagent holds only the tools its parent session started with), and otherwise in `claude -p --model fable` from the shell; Paper work long enough for a task is a task prepped on Fable, as the treadmill-prep skill says.
 Never write a `For: laptop` need for Paper.
 The paper-skills scripts, paper-parity among them, and the paper-review skill that judges paper-parity's output still reach only the Paper desktop app, so they cannot run on the server yet; work that needs them waits on Reevu's answer to the need `paper-remote-results`, never on a laptop.
-A Paper approval is never yours: it is a need.
+A visible change first draws its screen in Paper, then builds to it without waiting for his approval, and the result comes to him in #draft-demo.
+An agent-drawn board needs no approval by default; it counts as approved for the build unless he says otherwise for a given piece of work.
+A Paper stop is written only when he asked to approve that work first, and you never approve one: it is a need.
 
 ## Reader files and briefs
 
 Before writing to him or preparing work for him, read his portrait, the project's `reevu.md` (the scaffold's root) and the stream's `reevu/<stream>.md` beside it.
 Quote the stream's file whole in every brief and every task you prep.
-A missing scaffold or reader file becomes a need, and that project's work waits for it.
+A missing scaffold you create yourself: a private repo under the project's owner, registered in `scaffolds.json`; creating a scaffold is never a wait on him.
+A missing reader file becomes a need, and that project's work waits for it.
 What he teaches goes toward a teach-back, run by the Messenger, never straight into a `reevu.md`.
 
 A brief or a task that touches a page quotes its form line, read from the page's head.
