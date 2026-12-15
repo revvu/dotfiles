@@ -30,7 +30,7 @@ The repo defines the environment and nothing else.
   Same rose-pine moon look, transparent background, italics off (theme override in `home/.config/helix/themes/`).
 - **One agent policy file.**
   `home/global-agents.md` is symlinked to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.pi/agent/AGENTS.md`, so Claude, Codex, and Pi share one set of instructions.
-  The `lavish-page` skill (`home/skills/lavish-page`), which the policy names for every Lavish page, is symlinked into `~/.claude/skills/` and `~/.codex/skills/`.
+  The `lavish-page` skill (`home/skills/lavish-page`), which the policy no longer names (work is planned on Infinitary cards), is still symlinked into `~/.claude/skills/` and `~/.codex/skills/`.
   The `systems-breakdown` skill (`home/skills/systems-breakdown`), which the policy names for exploratory work on a new project, is linked the same way.
   The `messenger` skill (`home/skills/messenger`), which makes a laptop session a Messenger that catches up on and answers what needs Reevu, and the `catch-me-up` skill it runs, are symlinked into `~/.claude/skills/` only.
   The `vision` skill, which drafts a repo's VISION.md, comes unmodified from upstream [kunchenguid/vision](https://github.com/kunchenguid/vision) (MIT) as a pinned, non-flake input in `flake.lock` (`nix flake update vision` moves it), linked read-only from the store into `~/.claude/skills/` only; the weekly audit's Forks table shows the upstream commits since the pin.
